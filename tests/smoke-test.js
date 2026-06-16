@@ -1,7 +1,7 @@
 import { check, sleep } from 'k6';
 import http from 'k6/http';
-import { BASE_URL } from '../config/environments.js'; // 🟢 Garanta os dois pontos (../) aqui
-import { obterTokenJWT } from '../helpers/auth.js';      // 🟢 Garanta os dois pontos (../) aqui
+import { BASE_URL } from '../config/environments.js'; 
+import { obterTokenJWT } from '../helpers/auth.js';      
 
 // Configuração do Teste de Carga do K6
 export const options = {
