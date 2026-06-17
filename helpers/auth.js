@@ -1,12 +1,13 @@
 import http from 'k6/http';
-import { BASE_URL } from '../config/environments.js'; // 🟢 Mude de ./ para ../ aqui também!
+import { BASE_URL, DEFAULT_EMAIL, DEFAULT_PASSWORD } from '../config/environments.js';
 
-export function obterTokenJWT() {
-    const url = `${BASE_URL}/auth/login`; 
-    
+/**
+ * Realiza o login na API e retorna o token de acesso
+ */
+export function login() {
     const payload = JSON.stringify({
-        email: 'admin@toolhub.com', // 🟢 Atualizado para o seu usuário Administrador
-        senha: 'senha123'
+        email: __ENV.ADMIN_EMAIL || DEFAULT_EMAIL,
+        senha: __ENV.ADMIN_PASSWORD || DEFAULT_PASSWORD
     });
 
     const params = {
@@ -15,12 +16,27 @@ export function obterTokenJWT() {
         },
     };
 
-    const response = http.post(url, payload, params);
+    const res = http.post(`${BASE_URL}/auth/login`, payload, params);
 
-    if (response.status === 200) {
-        return response.json('token'); 
+    // Se o login der certo, extrai o token do JSON de resposta
+    if (res.status === 200) {
+        const body = JSON.parse(res.body);
+        return {
+            accessToken: body.token 
+        };
     }
 
-    console.error(`Erro na autenticação do Admin. Status recebido: ${response.status}`);
-    return null;
+    console.error(`❌ Falha no login do Setup. Status: ${res.status}`);
+    return { accessToken: null };
 }
+
+
+export function authHeaders(token) {
+    return {
+        headers: {
+            'Authorization': `Bearer ${token}`,
+            'Content-Type': 'application/json',
+        },
+    };
+}
+export { login as obterTokenJWT };

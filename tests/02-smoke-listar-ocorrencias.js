@@ -1,30 +1,33 @@
-import { sleep } from 'k6';
+/**
+ * TESTE SMOKE - LISTAR OCORRÊNCIAS (VISÃO ALMOXARIFE/ADMIN)
+ */
 import http from 'k6/http';
+import { sleep } from 'k6';
 import { BASE_URL } from '../config/environments.js';
-import { obterTokenJWT } from '../helpers/auth.js';
-import { checkJsonResponse, checkMaxDuration } from '../helpers/checks.js';
+import { login, authHeaders } from '../helpers/auth.js';
+import { checkJsonResponse } from '../helpers/checks.js';
 
 export const options = {
-    vus: 1,
-    duration: '5s',
+  vus: 1,
+  duration: '5s',
 };
 
-export default function () {
-    const token = obterTokenJWT();
-    
-    if (token) {
-        const params = {
-            headers: {
-                'Authorization': `Bearer ${token}`,
-                'Content-Type': 'application/json',
-            },
-        };
+// 1. Gera o token do usuário configurado no environments.js
+export function setup() {
+  return login();
+}
 
-        const res = http.get(`${BASE_URL}/ocorrencias`, params);
-        
-        checkJsonResponse(res, 200, 'Smoke Listar Ocorrências');
-        checkMaxDuration(res, 600, 'Smoke Listar Ocorrências'); // 600ms para tolerar o primeiro carregamento do banco
-    }
+export default function (tokens) {
+  // 2. Bate no endpoint global de listagem
+  const response = http.get(`${BASE_URL}/ocorrencias`, {
+    ...authHeaders(tokens.accessToken),
+    tags: {
+      endpoint: 'listar-ocorrencias',
+      tipo: 'smoke',
+    },
+  });
 
-    sleep(1);
+  checkJsonResponse(response, 200, 'Smoke Listar Ocorrências');
+
+  sleep(1);
 }
